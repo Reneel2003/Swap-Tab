@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swap&amp;Tab</title>
+<meta name="claude:search" content="Swap&amp;Tab is een rustige, lichte webapp die voor ruim 1.200 chips en vleeswaren van Jumbo, Plus en Dirk telt hoeveel ingrediënten echt eten zijn, als X/Y echt met een gekleurd blokje per ingrediënt. Je zoekt een product of scant de barcode met een foto, ziet de kleuren groen, oranje en rood en krijgt een echtere swap. Per soort staat het echtste product met de winkel erbij, plus een gemarkeerde partnerplek. Een openbare supermarkt-index laat zien welke winkel het minst bewerkte aanbod heeft.">
+<meta name="theme-color" content="#f2f7f3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--bg:#ffffff;--ink:#17201c;--mut:#5c6862;--card:#ffffff;--line:#e3e9e5;--soft:#f2f7f3;
+--pink:#1d5c44;--lilac:#cfe6d8;--dark:#ffffff;--blue:#1d5c44;
+--g:#2e9b5a;--o:#e3922f;--r:#d4574b;--n:#d3d9d5;--u:#9aa39e}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.logo{font-family:"Plus Jakarta Sans",Inter,sans-serif}
+h1{font-size:clamp(30px,6vw,52px);line-height:1.02;letter-spacing:-1.5px;margin:0 0 14px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(24px,4vw,32px);line-height:1.1;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px}
+a{color:var(--blue)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:12px;justify-content:space-between;padding-block:12px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:22px;text-decoration:none;color:var(--ink);letter-spacing:-1px}
+.logo span{background:var(--pink);color:var(--dark);border-radius:999px;padding:0 8px;margin:0 3px;display:inline-block;transform:rotate(-8deg)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{font:600 15px Inter,sans-serif;color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--dark)}
+.hero p{max-width:58ch;font-size:17px}
+.find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;position:relative;max-width:720px}
+input[type=search],input[type=text],textarea{font:16px Inter,sans-serif;width:100%;min-height:52px;padding:12px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding-inline:22px}
+textarea{min-height:110px;border-color:var(--line);background:var(--card);color:var(--ink);resize:vertical}
+button,.btn{font:600 16px Inter,sans-serif;min-height:48px;padding:0 18px;border-radius:999px;border:2px solid var(--pink);background:var(--pink);color:var(--dark);cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
+button.ghost{background:transparent;color:inherit;border-color:currentColor}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,label.btn:focus-within{outline:3px solid var(--lilac);outline-offset:2px}
+.scanrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.scanrow small{opacity:.8}
+#sugg{position:absolute;top:56px;left:0;right:0;z-index:5;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.2);overflow:hidden;display:none}
+#sugg button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:10px;width:100%;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--line);min-height:48px}
+#sugg button:hover,#sugg button.on{background:var(--soft)}
+main{padding:28px 0 60px}
+section+section{margin-top:40px}
+.muted{color:var(--mut)}
+.small{font-size:14px}
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.cats button{min-height:44px;padding:0 16px;font-size:15px;border-width:2px;background:transparent;color:var(--ink);border-color:var(--line)}.cats button[aria-pressed=true]{background:var(--ink);color:var(--dark);border-color:var(--ink)}#cats2 button{color:var(--ink);border-color:var(--ink)}#cats2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stores{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.stores button{min-height:40px;padding:0 14px;font-size:14px;border-width:1.5px;border-color:var(--line);background:var(--card);color:var(--ink)}
+.stores button[aria-pressed=true]{background:var(--lilac);color:var(--dark);border-color:var(--lilac)}
+/* product list */
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.pc{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:8px}
+.pc:hover{border-color:var(--lilac)}
+.pc:focus-visible{outline:3px solid var(--blue)}
+.pc .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pc .nm{font-weight:600;line-height:1.3}
+.pc .sub{font-size:14px;color:var(--mut)}
+.sc{font:800 22px "Plus Jakarta Sans",sans-serif;white-space:nowrap}
+.sc b{color:var(--g)}
+.blocks{display:flex;gap:3px;flex-wrap:wrap}
+.blocks i{display:block;width:18px;height:18px;border-radius:4px}
+.big .blocks i{width:clamp(22px,5vw,30px);height:clamp(22px,5vw,30px);border-radius:6px}
+.c-g{background:var(--g)}.c-o{background:var(--o)}.c-r{background:var(--r)}.c-n{background:var(--n)}
+.c-u{background:repeating-linear-gradient(45deg,var(--u) 0 3px,transparent 3px 6px);outline:1.5px solid var(--u);outline-offset:-1.5px}
+.noing{font-size:14px;color:var(--mut);font-style:italic}
+/* product */
+.prod{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.prod{grid-template-columns:minmax(0,1fr)}}
+.label{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:22px}
+.label .big{font-size:clamp(52px,13vw,88px);font-weight:800;line-height:.95;letter-spacing:-4px;margin:6px 0 4px}
+.label .big b{color:var(--g)}
+.label .big small{font-size:.32em;letter-spacing:0;font-weight:700;margin-left:6px}
+.gp{font-weight:600;margin:10px 0 0}
+.counts{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:12px}
+.counts span{display:inline-flex;align-items:center;gap:6px}
+.counts i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ing{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.ing li{font-size:14px;padding:5px 10px;border-radius:999px;border:1.5px solid;line-height:1.3}
+.ing .g{border-color:var(--g);background:color-mix(in srgb,var(--g) 14%,transparent)}
+.ing .o{border-color:var(--o);background:color-mix(in srgb,var(--o) 16%,transparent)}
+.ing .r{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.ing .n{border-color:var(--n);color:var(--mut)}
+.ing .u{border-style:dashed;border-color:var(--u)}
+.warn{background:var(--soft);border-left:4px solid var(--lilac);padding:10px 14px;border-radius:8px;font-size:14px;margin-top:14px}
+.swap{background:var(--pink);color:var(--dark);border-radius:28px;padding:20px}
+.swap .who{font:600 13px Inter,sans-serif;opacity:.75;margin-bottom:4px}
+.swap .pc{background:var(--dark);color:var(--ink);border-color:transparent}
+.swap .pc .sub{color:var(--mut)}.swap .pc .tag{background:var(--soft);border-color:var(--line)}
+.swap .delta{font:800 20px "Plus Jakarta Sans",sans-serif;margin:12px 0 4px}
+.swap + .swap{margin-top:12px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+/* index */
+.rank{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:28px minmax(0,10em) minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+@media(max-width:560px){.row{grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:'a b d' '. c c'}.row .pos{grid-area:a}.row .st{grid-area:b}.row .track{grid-area:c}.row .pct{grid-area:d}}
+.row .pos{font:800 20px "Plus Jakarta Sans",sans-serif}
+.row .st{font-weight:700}
+.row .st small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.track{height:22px;background:var(--soft);border-radius:6px;overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.row .pct{font:800 22px "Plus Jakarta Sans",sans-serif;text-align:right}
+.row.thin{opacity:.72}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:18px 0}
+.kpi{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px}
+.kpi b{display:block;font:800 30px "Plus Jakarta Sans",sans-serif}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:8px 0 16px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+/* rules */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.rule{border-radius:16px;padding:16px;background:var(--card);border:1.5px solid var(--line)}
+.rule h3{display:flex;gap:8px;align-items:center}
+.rule h3 i{width:18px;height:18px;border-radius:4px;display:inline-block}
+.toggle{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border:2px solid var(--lilac);border-radius:16px;padding:16px;margin:14px 0}
+.toggle input{width:24px;height:24px;margin-top:2px;flex:none;accent-color:var(--pink)}
+.toggle label{font-weight:600}
+.pill{display:inline-block;font:600 12px Inter,sans-serif;padding:2px 8px;border-radius:999px;background:var(--pink);color:var(--dark);vertical-align:middle}
+footer{border-top:1.5px solid var(--line);padding:22px 0 40px;font-size:14px;color:var(--mut)}
+[hidden]{display:none!important}
+#scanMsg{font-size:14px;font-weight:600}
+@media(prefers-reduced-motion:no-preference){.pc,.row{transition:border-color .15s}}
+.filters{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 16px}.filters label{display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:4px}
+select{font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.scroll{overflow-x:auto}
+.tt{border-collapse:collapse;width:100%;font-size:15px}@media(max-width:600px){.tt{font-size:13px}.tt th,.tt td{padding:8px 6px}}
+.tt th,.tt td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+.tt td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tt th.n{text-align:right}
+.tt td.best{font-weight:800;color:var(--g)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--mut)}
+.hero{padding-block:28px 40px}
+.herogrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center}
+.sticker{position:relative;min-height:260px}
+.st1{background:var(--ink);color:var(--dark);border-radius:28px;padding:22px 22px 24px;transform:rotate(-4deg);box-shadow:0 20px 50px rgba(255,92,168,.18);max-width:300px;margin-inline:auto}
+.st1 .k{font:600 13px Inter,sans-serif;background:var(--dark);color:var(--ink);border-radius:999px;padding:3px 10px}
+.st1 .num{font:800 clamp(64px,9vw,96px)/1 "Plus Jakarta Sans",sans-serif;letter-spacing:-5px;margin-top:12px}
+.st1 .num b{color:#16a35a}
+.st1 .w{font:800 22px "Plus Jakarta Sans",sans-serif;margin:-4px 0 12px}
+.st1 .blocks i{width:16px;height:16px}
+.st2{position:absolute;right:4%;bottom:-6px;background:var(--pink);color:var(--dark);font:700 16px/1.2 "Plus Jakarta Sans",sans-serif;padding:14px 18px;border-radius:999px;transform:rotate(6deg)}
+.st2 b{font-size:26px;color:var(--dark)}
+.scanbtn{background:transparent!important;color:var(--ink)!important;border-color:var(--ink)!important}
+#sugg{border:1px solid var(--line)}
+h1 em{font-style:normal;color:var(--pink)}
+@media(max-width:760px){.herogrid{grid-template-columns:minmax(0,1fr)}.sticker{min-height:0;order:-1;display:flex;gap:12px;align-items:center}.st1{margin:0;padding:12px 16px;border-radius:20px;transform:rotate(-3deg);max-width:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.st1 .num{font-size:40px;letter-spacing:-2px;margin:0}.st1 .w{font-size:15px;margin:0}.st1 .blocks{display:none}.st2{position:static;font-size:13px;padding:10px 14px}.st2 b{font-size:18px}}
+
+/* rustig en fris */
+h1{letter-spacing:-1.2px;font-size:clamp(30px,5.5vw,48px);line-height:1.08}
+h2{letter-spacing:-.6px}
+header{background:var(--soft);border-bottom:1px solid var(--line)}
+.logo{color:var(--ink);letter-spacing:-.6px}
+.logo span{background:var(--pink);color:#fff;border-radius:8px;padding:0 7px;transform:none}
+nav a[aria-current=page]{background:#fff;color:var(--pink);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line)}
+input[type=search]{background:#fff;border-color:#d6dfd9;box-shadow:0 2px 10px rgba(23,32,28,.04)}
+button,.btn{border-color:var(--pink);background:var(--pink);color:#fff}
+button.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.scanbtn{background:#fff!important;color:var(--ink)!important;border-color:#d6dfd9!important;border-width:1.5px!important}
+.cats button{background:#fff;border-width:1.5px}
+.cats button[aria-pressed=true],#cats2 button[aria-pressed=true]{background:var(--pink);color:#fff;border-color:var(--pink)}
+#cats2 button{border-color:var(--line)}
+.stores button{background:#fff}
+.stores button[aria-pressed=true]{background:var(--pink);color:#fff;border-color:var(--pink)}
+.pc{border-width:1px;border-radius:16px;box-shadow:0 1px 2px rgba(23,32,28,.04)}
+.pc:hover{border-color:#b9cfc2;box-shadow:0 6px 20px rgba(23,32,28,.06)}
+.label{border-radius:22px;box-shadow:0 8px 28px rgba(23,32,28,.06)}
+.label .big{letter-spacing:-3px}
+.swap{background:var(--soft);color:var(--ink);border:1px solid var(--lilac);border-radius:22px}
+.swap .who{color:var(--pink);opacity:1;text-transform:none}
+.swap .pc{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.swap .delta{color:var(--pink)}
+.toggle{border:1.5px solid var(--lilac);background:var(--soft)}
+.pill{background:var(--pink);color:#fff}
+.warn{border-left-color:var(--o);background:#fdf7ef}
+.tag{background:var(--soft);border-color:var(--line)}
+.kpi,.row{border-width:1px}
+.st1{background:#fff;color:var(--ink);transform:none;box-shadow:0 18px 50px rgba(29,92,68,.12);border:1px solid var(--line)}
+.st1 .k{background:var(--soft);color:var(--mut)}
+.st1 .num{letter-spacing:-4px}
+.st1 .num b{color:var(--g)}
+h1 em{color:var(--pink)}
+main section+section{margin-top:56px}
+.best{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.bc{all:unset;box-sizing:border-box;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(23,32,28,.04)}
+.bc:hover{border-color:#b9cfc2;box-shadow:0 6px 20px rgba(23,32,28,.06)}
+.bc:focus-visible{outline:3px solid var(--pink)}
+.bc .soort{font:700 13px Inter,sans-serif;color:var(--mut);text-transform:capitalize}
+.bc .nm{font-weight:600;line-height:1.3}
+.bc .badge{align-self:flex-start;font:800 15px "Plus Jakarta Sans",sans-serif;padding:4px 10px;border-radius:999px;background:#e5f4ea;color:#1b6b3d}
+.bc .badge.part{background:var(--soft);color:var(--ink)}
+.bc .shop{margin-top:auto;padding-top:8px;border-top:1px solid var(--line);font-size:14px}
+.bc .shop b{color:var(--pink)}
+@media(max-width:760px){.st1{transform:none}}
+#v-zoek{padding-top:24px}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:linear-gradient(0deg,#fff,#fff) padding-box,var(--soft);border:1.5px dashed #b9cfc2;border-radius:22px;padding:18px 20px}
+.feat .lab{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:700 13px Inter,sans-serif;color:var(--mut);margin-bottom:6px}
+.feat .lab .pill{font-size:12px}
+.feat h3{font-size:20px;margin:0 0 4px}
+.feat p{margin:0;font-size:14px;color:var(--mut)}
+.feat .badge{font:800 18px "Plus Jakarta Sans",sans-serif;padding:8px 14px;border-radius:999px;background:#e5f4ea;color:#1b6b3d;white-space:nowrap}
+.feat button.ghost{min-height:40px;font-size:14px;margin-top:10px}
+@media(max-width:560px){.feat{grid-template-columns:minmax(0,1fr)}.feat .badge{justify-self:start}}
+.lead{font-size:clamp(17px,2vw,20px);color:var(--mut);max-width:60ch}
+.ohero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:center;padding:24px 0 8px}
+.ohero h1{font-size:clamp(32px,5.5vw,54px)}
+@media(max-width:760px){.ohero{grid-template-columns:minmax(0,1fr)}}
+.ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+a.btn{color:#fff}
+a.ghostlink{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.ostats{display:grid;gap:10px}
+.ostats div{background:var(--soft);border-radius:18px;padding:16px 18px}
+.ostats b{display:block;font:800 34px "Plus Jakarta Sans",sans-serif;color:var(--pink);letter-spacing:-1px}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.cols3>div{border:1px solid var(--line);border-radius:18px;padding:18px}
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;counter-reset:s}
+.steps li{counter-increment:s;background:var(--soft);border-radius:18px;padding:18px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--pink);color:#fff;font-weight:700;margin-bottom:10px}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:10px;max-width:780px}
+.checks li{padding:14px 16px 14px 44px;border:1px solid var(--line);border-radius:14px;position:relative}
+.checks li::before{content:"";position:absolute;left:16px;top:19px;width:14px;height:14px;border-radius:4px;background:var(--g)}
+#v-beste,#v-index,#v-over{padding-top:8px}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap bar">
+  <a class="logo" href="#over">Swap<span>&amp;</span>Tab</a>
+  <nav aria-label="Hoofdmenu">
+   <a href="#over" data-v="over">Wat we doen</a>
+   <a href="#vergelijk" data-v="zoek">Vergelijk</a>
+   <a href="#beste" data-v="beste">Beste producten</a>
+   <a href="#index" data-v="index">Supermarkten</a>
+  </nav>
+ </div>
+ <div class="wrap hero" id="hero">
+  <div class="herogrid"><div>
+  <div class="cats" id="cats" role="group" aria-label="Categorie"></div>
+  <h1 id="heroQ">Hoeveel van je chips is echt eten?</h1>
+  <p>Scan of zoek een product. Je ziet hoeveel ingrediënten echt zijn, welke geraffineerd of industrieel, en een echtere swap.</p>
+  <form class="find" id="findForm" role="search" autocomplete="off">
+   <input type="search" id="q" placeholder="Zoek op naam, merk of barcode" aria-label="Zoek een product">
+   <button type="submit">Zoek</button>
+   <div id="sugg" role="listbox"></div>
+  </form>
+  <div class="scanrow">
+   <label class="btn scanbtn" for="cam">Scan barcode</label>
+   <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+   <small>Maak een foto van de streepjescode.</small>
+   <span id="scanMsg" role="status"></span>
+  </div>
+  </div>
+  <div class="sticker" aria-hidden="true"><div class="st1"><span class="k">Voorbeeld: kaaschips</span><div class="num"><b>1</b>/12</div><div class="w">echt</div><div class="blocks"><i class="c-g"></i><i class="c-o"></i><i class="c-o"></i><i class="c-o"></i><i class="c-r"></i><i class="c-r"></i><i class="c-r"></i><i class="c-r"></i><i class="c-r"></i><i class="c-r"></i><i class="c-r"></i><i class="c-r"></i></div></div></div>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+ <div id="v-zoek">
+  <div id="detail"></div>
+  <section id="listSec">
+   <h2 id="listTitle">Alle producten in de database</h2>
+   <p class="muted" id="listNote"></p>
+   <div class="stores" id="storesList" aria-label="Filter op supermarkt"></div>
+   <div class="filters"><label>Soort <select id="typeSel"></select></label><label>Volgorde <select id="sortSel"><option value="best">Echtste eerst</option><option value="worst">Minst echt eerst</option><option value="name">Op naam</option></select></label></div>
+   <div class="plist" id="plist"><p class="muted">Producten laden…</p></div>
+   <div style="margin-top:14px"><button type="button" class="ghost" id="more" hidden>Meer tonen</button></div>
+  </section>
+  <section>
+   <h2>Niet gevonden? Plak het etiket</h2>
+   <p class="muted">Typ of plak de ingrediëntenlijst van de verpakking. Je krijgt meteen een schatting. Die komt van een eenvoudigere meter dan de database, dus de uitkomst kan een blokje afwijken.</p>
+   <textarea id="paste" aria-label="Ingrediëntenlijst" placeholder="Bijvoorbeeld: aardappelen, zonnebloemolie, zout"></textarea>
+   <div id="pasteOut"></div>
+  </section>
+ </div>
+
+ <div id="v-beste" hidden>
+  <section>
+   <div class="cats" id="cats3" role="group" aria-label="Categorie" style="margin-bottom:14px"></div>
+   <h1 id="besteTitle">Beste producten</h1>
+   <p class="lead">Het echtste product per soort, en de supermarkt waar je het koopt.</p>
+  </section>
+  <section id="featSec" aria-label="Uitgelicht">
+   <div class="feat" id="feat"></div>
+  </section>
+  <section id="bestSec">
+   <h2 id="bestTitle">Beste per soort</h2>
+   <p class="muted" id="bestNote">Per soort het echtste product en waar je het koopt. Onafhankelijk: de volgorde volgt alleen uit de score, niemand betaalt voor een plek.</p>
+   <div class="best" id="best"></div>
+  </section>
+ </div>
+
+ <div id="v-index" hidden>
+  <section>
+   <div class="cats" id="cats2" role="group" aria-label="Categorie" style="margin-bottom:14px"></div>
+   <h1 id="idxTitle">Supermarkt-index</h1>
+   <p id="idxLead"></p>
+   <div class="legend"><span><i class="c-g"></i>echt</span><span><i class="c-o"></i>geraffineerd</span><span><i class="c-r"></i>industrieel</span></div>
+   <div class="rank" id="rank"></div>
+   <div class="kpis" id="kpis"></div>
+   <p class="muted small" id="idxMissing"></p>
+  </section>
+  <section>
+   <h2 id="typeTitle">Per soort</h2>
+   <p class="muted">Gemiddeld deel echte ingrediënten per soort en supermarkt. De beste winkel per soort is gemarkeerd.</p>
+   <div class="scroll"><table class="tt" id="typeTable"></table></div>
+  </section>
+  <section>
+   <h2>Zo is de index berekend</h2>
+   <p>Per supermarkt nemen we alle producten uit de gekozen categorie met een ingrediëntenlijst op de eigen website van de supermarkt. Producten die nog nagekeken moeten worden, laten we weg. Van elk product berekenen we welk deel van de ingrediënten echt is (X/Y). De balk toont het gemiddelde van die producten, opgesplitst in groen, oranje en rood. Water en zout tellen niet mee. Hoe langer het groene deel, hoe minder bewerkt het aanbod.</p>
+  </section>
+ </div>
+
+ <div id="v-over" hidden>
+  <section class="ohero">
+   <div>
+    <h1>Zie in één oogopslag hoeveel van je eten <em>echt eten</em> is.</h1>
+    <p class="lead">Swap&amp;Tab telt op elk etiket hoeveel ingrediënten echt eten zijn, en hoeveel er alleen in een fabriek bestaan. Daarna laten we een echtere keuze zien die je gewoon in de supermarkt koopt.</p>
+    <div class="ctas"><a class="btn" href="#vergelijk">Vergelijk producten</a><a class="btn ghostlink" href="#beste">Bekijk de beste producten</a></div>
+   </div>
+   <div class="ostats" id="ostats"></div>
+  </section>
+  <section>
+   <h2>Waarom we dit doen</h2>
+   <div class="cols3">
+    <div><h3>Het probleem</h3><p>Op een zak chips staan soms twintig ingrediënten. Welke daarvan echt eten zijn, zie je niet zonder kennis van E-nummers en fabrieksprocessen.</p></div>
+    <div><h3>Onze oplossing</h3><p>Eén simpel getal: <b>X van Y echt</b>. Met een gekleurd blokje per ingrediënt zie je meteen wat echt is, wat geraffineerd is en wat industrieel is.</p></div>
+    <div><h3>Ons doel</h3><p>Als je “4 van 20 echt” naast “9 van 9 echt” ziet, wil geen merk meer onderaan staan. Transparantie moet fabrikanten en supermarkten uitdagen om echter te produceren.</p></div>
+   </div>
+  </section>
+  <section>
+   <h2>Zo werkt het</h2>
+   <ol class="steps">
+    <li><b>Zoek of scan</b> een product dat je nu koopt.</li>
+    <li><b>Zie de score</b>, met een kleur per ingrediënt.</li>
+    <li><b>Swap</b> naar een echter product van dezelfde soort, het liefst in je eigen supermarkt.</li>
+   </ol>
+  </section>
+  <section>
+   <h2>Waar we eerlijk over zijn</h2>
+   <ul class="checks">
+    <li><b>Onafhankelijke score.</b> De score en de ranglijsten volgen alleen uit het etiket. Niemand kan een hogere plek kopen.</li>
+    <li><b>Partners zijn gemarkeerd.</b> Een supermarkt kan een product uitlichten, maar alleen als het al 100% echt is. Zo'n plek staat altijd als Partner gemarkeerd.</li>
+    <li><b>Open bron.</b> We gebruiken de ingrediëntenlijsten van de websites van de supermarkten zelf. Producten waarvan de lijst niet klopt, laten we weg tot ze zijn nagekeken.</li>
+    <li><b>Geen dieetadvies.</b> De meter zegt niets over vet, suiker of calorieën. Hij laat alleen zien hoe ver een product van echt eten af staat.</li>
+   </ul>
+  </section>
+  <section id="regels">
+   <h2>Hoe we tellen</h2>
+   <p>Elk product krijgt een score <b>X/Y echt</b>. X is het aantal echte ingrediënten, Y alle ingrediënten die meetellen. De meter zegt niets over vet, suiker of calorieën. Hij laat zien hoe ver een product van echt eten af staat.</p>
+   <div class="rules">
+    <div class="rule"><h3><i class="c-g"></i>Groen: echt</h3><p>Herkenbaar eten, onbewerkt of met één keukenstap. Aardappel, maïsmeel, kruiden, kaas, extra vierge olijfolie.</p></div>
+    <div class="rule"><h3><i class="c-o"></i>Oranje: geraffineerd</h3><p>Uit eten gehaald, maar met een fabrieksstap. Suiker, honing, zonnebloemolie, zetmeel, concentraat.</p></div>
+    <div class="rule"><h3><i class="c-r"></i>Rood: industrieel</h3><p>Bestaat alleen in de fabriek. Elk E-nummer, aroma, smaakversterker, weipoeder, dextrose, gistextract.</p></div>
+    <div class="rule"><h3><i class="c-n"></i>Grijs: telt niet</h3><p>Water en zout zitten in bijna alles en zeggen niets over bewerking.</p></div>
+   </div>
+   <div class="toggle">
+    <input type="checkbox" id="grp" checked>
+    <div>
+     <label for="grp">Een functiegroep telt als 1 rood <span class="pill">open keuze</span></label>
+     <p class="small" style="margin:4px 0 0">Aan: “smaakversterkers (E621, E631, E627)” is 1 rood blokje. Uit: elk E-nummer in de groep telt apart, dus 3 rood. De database telt nu elke stof apart. Dit is nog niet definitief gekozen. Zet hem om en je ziet alle scores en de index meteen veranderen.</p>
+    </div>
+   </div>
+   <h2>Telregels</h2>
+   <ol>
+    <li>Een samengesteld ingrediënt dat een recept is, zoals “kaassmaak (lactose, weipoeder, aroma)”, telt per onderdeel. De koepelnaam telt niet.</li>
+    <li>Een bewerkt ingrediënt met herkomst telt als 1, in de kleur van de bewerking. “Groenteconcentraat (wortel, radijs)” is 1 oranje.</li>
+    <li>Alles achter een functienaam is rood, ook als het natuurlijk klinkt. “Kleurstof (paprika-extract)” is rood.</li>
+    <li>Haakjes met alleen een allergeen of bron tellen niet extra. “Weipoeder (melk)” is 1.</li>
+    <li>Dubbelen tellen één keer.</li>
+    <li>Vitamines en mineralen samen tellen als 1 rood.</li>
+    <li>Bij twijfel kiezen we de strengste kleur.</li>
+    <li>Geeft het etiket percentages, dan tonen we eronder hoeveel procent van het product groen is.</li>
+   </ol>
+   <p class="muted small">Ingrediënten die de automatische meter niet herkent, krijgen een gestreept blokje. Die tellen mee in Y maar niet als echt. De kleuren volgen de NOVA-indeling voor bewerkt voedsel.</p>
+  </section>
+ </div>
+</main>
+<footer><div class="wrap" id="foot"></div></footer>
+
+<script>// Swap&Tab echtheidsmeter: zet een ingrediëntenlijst om in gekleurde ingrediënten.
+// Kleuren: g = groen (echt), o = oranje (geraffineerd), r = rood (industrieel), n = neutraal (water/zout), u = niet herkend
+const ST = (() => {
+const nrm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'");
+const rx = a => new RegExp(a.join('|'));
+
+const FUNC = /^(emulgator(en)?|emulgeermiddel(en)?|emulsifiers?|kleurstof(fen)?|colou?rs?|smaakversterkers?|flavou?r enhancers?|stabilisator(en)?|stabili[sz]ers?|verdikkingsmiddel(en)?|thickeners?|conserveer(ings)?middel(en)?|preservatives?|antioxidant(en|s)?|zuurteregelaars?|acidity regulators?|rijsmiddel(en)?|raising agents?|zoetstof(fen)?|sweeteners?|verstevigingsmiddel(en)?|geleermiddel(en)?|gelling agents?|glansmiddel(en)?|glazing agents?|voedingszu(u|r)r?(en)?|zuurmiddel(en)?|antiklontermiddel(en)?|anti-caking agents?|bevochtigingsmiddel(en)?|humectants?|meelverbeteraars?|vulstof(fen)?|acid|kleurend( ingredient)?|conserverend( ingredient)?)$/;
+
+const RED = rx([String.raw`\be ?\d{3}[a-z]?\b`, 'aroma', 'arome', 'flavou?r', 'gemodificeerd', 'modified', 'glucose', 'fructose', 'dextrose', 'maltodextrin', 'maltrodextrin', 'dextrine', String.raw`\bwei`, 'whey', 'lactose', 'isola', 'gistextract', 'gistpoeder', 'yeast extract', 'gehard', 'hydrogen', 'gefractioneerd', 'fractionated', 'sucralo', 'aspartam', 'acesulfa', 'steviol', 'sorbitol', 'maltitol', 'xylitol', 'erythritol', 'polydextrose', 'inuline', 'oligofructose', 'vitamine', 'vitamin', 'foliumzuur', 'fosfaat', 'phosphate', 'citraat', 'citrate', 'lecithin', String.raw`\bgom\b`, String.raw`\bgum\b`, 'carrag', 'xanthaan', 'xanthan', 'guar', 'johannesbroodpitmeel', 'pectine', 'pectin', String.raw`\bagar`, 'gellan', 'citroenzuur', 'citric acid', 'melkzuur', 'lactic acid', 'azijnzuur', 'appelzuur', 'ascorbin', 'sorba', 'sorbinezuur', 'benzoa', 'nitriet', 'nitrite', 'nitraat', 'chloride', 'carbona', 'sulfaat', 'sulphate', 'sulfiet', 'glutama', 'inosina', 'guanyla', 'ribonucleotide', 'extract', 'extrait', 'eiwit', 'protein', 'proteine', 'gluten', 'collage', 'gelatine', 'casein', 'calcium', 'magnesium', 'kalium', 'potassium', 'natrium', 'sodium', 'ijzer', String.raw`\biron\b`, 'zink', 'zinc', 'jodide', 'iodide', 'selenium', 'tocofer', 'tocopher', 'carote', 'karamel', 'mono- ?en di', 'mono- ?and di', 'diglycerid', 'invertsuiker', 'invert sugar', 'cellulose', 'hydrolys', 'glycerol', 'rookaroma', 'smoke flavou?r', 'enzym', 'koolzuur', 'stikstof', 'nisine', 'natamycine', 'cystein', 'taurine', 'cafeine', 'caffeine', 'creatine', 'melkmineralen', 'mineralen', 'thiamin', 'riboflavin', 'niacin', 'biotin', 'pantothe', 'cobalamin', 'getextureerd', 'gerehydrateerd', 'mycoprote', 'separator', 'mineraalzout', 'fosfat', 'glukose', 'kaliumjodat', 'carnauba', 'bijenwas', 'schellak', 'shellac', 'siliciumdioxide', 'titaan', 'titanium', 'polysorba', 'propyleen', 'cyclama', 'sacchar', 'hulpstof', 'leucine', 'inositol', 'choline', 'vezel', 'fiber', 'fibre', 'melasse', 'dieetzout', 'betanin', 'fractie', String.raw`\bb\d{1,2}\b`, String.raw`\bd[23]\b`]);
+const ORANGE = rx(['suiker', 'sugar', 'sucre', 'sulker', 'honing', 'honey', 'siroop', 'syrup', 'stroop', 'agave', 'olie', String.raw`\boils?\b`, 'oliën', 'olien', 'huile', String.raw`\bolio`, String.raw`\bvet\b`, 'vetten', 'palmvet', String.raw`\bfat\b`, String.raw`\bpalm\b`, 'shea', 'margarine', String.raw`bloem\b`, 'flour', 'farine', 'zetmeel', 'zetmail', 'starch', 'concentra', 'concentre', 'geconcentreerd', 'cacaoboter', 'cocoa butter', 'melkpoeder', 'milk powder', 'eipoeder', 'egg powder', 'roompoeder', 'kaaspoeder', 'yoghurtpoeder', 'karnemelkpoeder', 'gecondenseerd', 'condensed', 'maltose', 'moutextract', 'malt extract', 'ghee', 'tapioca', 'paneermeel', 'beschuitmeel', 'griesmeel', 'semoule', 'semolina', 'durum', String.raw`\bsap\b`, 'juice', String.raw`\bjus\b`, 'bouillon', 'chocolade', 'chocolate', String.raw`\bjam\b`, 'gelei', 'witte rijst', 'gepofte', 'puffed', 'rijstemeel', 'rijstmeel', 'vispoeder', 'mie\b', 'noedels', 'vermicelli', 'croutons', 'pizzabodem']);
+const OLIVE = /(extra )?vierge|extra virgin|vergine|koudgeperst|cold.pressed/;
+const WHOLE = /volkoren|wholemeal|whole ?grain|whole wheat|vollkorn/;
+const NEUTRAL = /^(((bron|mineraal|koolzuurhoudend mineraal|natuurlijk mineraal|mineral|spring|sparkling|drink|gezuiverd) ?)?water|eau|wasser|zout|zeezout|salt|sea salt|sel|sel marin|speisesalz|gejodeerd zout|joodzout|gerookt zout|keukenzout|steenzout|himalaya ?zout|fleur de sel|tafelzout|zeezout \d.*|zout met jodium|jodiumhoudend zout|iodi[sz]ed salt|zout \d.*)$/;
+const GREEN = new RegExp(String.raw`aardappel|aardapel|potato|pomme de terre|wortel|carrot|\bpeen\b|tomaat|tomaten|tomato|tomate|\bui\b|uien|onion|oignon|ajuin|knoflook|garlic|prei|paprika|poivron|peper|piment|chili|courgette|aubergine|spinazie|spinach|\bkool\b|boerenkool|bloemkool|broccoli|selderij|celery|biet|pompoen|pumpkin|erwt|\bpeas?\b|\bmais\b|maïs|corn\b|maisgrut|maisgries|bonen|boon\b|beans?\b|linze|lentil|kikkererwt|chickpea|kapucijner|soja(bonen)?\b|soybeans?|edamame|tofu|tempeh|sperzie|asperge|champignon|paddenstoel|mushroom|eekhoorntjesbrood|truffel|olijven|olijf\b|olives?\b|kappertjes|augurk|komkommer|cucumber|sla\b|rucola|radicchio|basilicum|basil|peterselie|parsley|dille|\bdill\b|bieslook|kervel|koriander|coriander|\bmunt\b|\bmint\b|tijm|thyme|rozemarijn|rosemary|oregano|salie|\bsage\b|laurier|kruiden|kruiding|herbs|specerij|specen|spices?|kaneel|cinnamon|nootmuskaat|nutmeg|kruidnagel|gember|ginger|gingembre|kurkuma|curcuma|turmeric|komijn|cumin|karwij|kardemom|vanille|vanilla|bourbon|pepper|mosterd|mustard|venkel|anijs|saffraan|zoethout|citronnelle|citroengras|\blaos\b|appel|apple|pomme|\bpeer\b|pear|banaan|banan|sinaasappel|citroen|citron|lemon|limoen|\blime\b|aardbei|strawberr|framboos|frambozen|raspberr|bosbes|blueberr|\bbes\b|bessen|currant|kers|cherr|druif|druiven|grape|uva|rozijn|raisin|krent|dadel|vijg|\bfig\b|abrikoos|abrikoz|apricot|perzik|peach|pruim|\bplum|mango|ananas|pineapple|kokos|coconut|noix de coco|avocado|cranberr|veenbes|mirtill|granaatappel|passievrucht|kiwi|meloen|cantaloupe|mandarijn|citrus|rabarber|fruit|vrucht|groente|vegetable|legume|haver|\boat|tarwe\b|wheat\b|\bble\b|spelt|rogge|\brye\b|gerst|barley|rijst|\brice\b|\briz\b|quinoa|boekweit|buckwheat|gierst|millet|amarant|\bmeel\b|maismeel|polenta|zemelen|\bbran\b|kiemen|\bnoot\b|noten|\bnuts?\b|\bnoci\b|hazelno|hazelnut|walno|walnut|amandel|almond|mandorl|mandeln|cashew|pinda|peanut|pistache|pistachio|pecan|macadamia|paranoot|pijnboompit|zaad|zaden|seeds?\b|graines|sesam|sesame|lijnzaad|linseed|flax|chia|hennep|hemp|zonnebloempit|pompoenpit|tahin|cacao|cocoa|carob|koffie|coffee|\bthee\b|\btea\b|melk|milk|latte|room\b|cream\b|slagroom|roomboter|boter|butter|yoghurt|yogurt|kwark|karnemelk|buttermilk|kaas|cheese|mozzarella|parmigiano|parmezaan|parmesan|feta|ricotta|mascarpone|cheddar|gouda|zuursel|stremsel|rennet|cultures?\b|fermenten|bacteri|\bei\b|scharrelei|eieren|eggs?\b|eidooier|eigeel|kippenei|vlees|meat|varken|pork|\brund|beef|\bkip\b|kippen|kipfilet|chicken|kalkoen|turkey|\blam\b|lamb|\bham\b|spek|bacon|\bvis\b|fish|zalm|salmon|tonijn|tuna|kabeljauw|\bcod\b|gadus|heek|pangasius|zeebaars|garna|shrimp|mossel|haring|makreel|sardine|ansjovis|anchov|\bgist\b|yeast|zuurdesem|sourdough|azijn|vinegar|\bwijn\b|wine|\bbier\b|beer|\bmout\b|\bmalt\b|tomatenpuree|passata|pulpe|gedroogd|dried|cacaomassa|cocoa mass|cacaopoeder|cocoa powder|cocoa paste|cacaopasta|vlokken|flakes|\bgries\b|bulgur|couscous|matcha|kefir|miso|tamari|zeewier|seaweed|nori|ginseng|hibiscus|rooibos|kamille|ahorn|look\b|sjalot|shallot|bosui|radijs|radis|pastinaak|knolselderij|zoete aardappel|bataat|cassave|kastanje|chestnut|witlof|andijvie|paksoi|tauge|bamboe|okra|artisjok|zuurkool|kimchi|kokosmelk|pindakaas|notenpasta|knolgewassen|wortelpoeder|uipoeder|knoflookpoeder|paprikapoeder|tomatenpoeder|daun|bananenbloesem|hummus|biergist|dates|fleisch|gewurz|rook\b`);
+const ALLERGEN = /^(?:van |uit |from |bevat |contains |met )?(?:melk|milk|soja|soy|soya|tarwe|wheat|gluten|ei|eieren|eggs?|noten|nuts|pinda('s)?|peanuts?|selderij|celery|mosterd|mustard|sesam|sesame|vis|fish|lupine?|schaaldieren|weekdieren|gerst|barley|rogge|rye|haver|oats?|spelt|mais|corn|koolzaad|rapeseed|raapzaad|zonnebloem|sunflower|palm|kokos|coconut|aardappel|potato|rijst|rice|erwt|pea|hazelno(o|te)n?|amandel(en)?|cashew(noten)?|walno(o|te)n?|varken|rund|kip|cacao|cocoa|suikerriet|suikerbiet|tapioca|cassave|e ?\d{3}[a-z]?|[a-z]{0,2})$/;
+const PROCESSED = /concentra|zetmeel|starch|extract|poeder|powder|olie|oil|\bvet\b|\bfat\b|eiwit|protein|isola|siroop|syrup|stroop|aroma|flavou?r|meel|bloem|flour|vezel|fib|vlokken|gelatine|lecithin|suiker|sugar|\bwei|azijn|vinegar|puree|\bsap\b|juice|gist|yeast|\bmout|\bmalt|gries|zout|salt|chloride|glutama/;
+const STRIP = /\b(biologische?|bio|organic|van biologische (teelt|landbouw|oorsprong)|van biologisch-dynamische (teelt|landbouw)|biologisch-dynamische?|van biodynamische landbouw|demeter|gecontroleerd biologisch geteeld|ongebrande?|verse?|fresh|gepasteuriseerde?|pasteuri[sz]ed|natuurlijke?|naturelle?|natural|ongezoete?|unsweetened|gebrande?|geroosterde?|roasted|gehakte?|chopped|gesneden|in blokjes|gemalen|ground|halfvolle?|volle?|magere?|afgeroomde?|skimmed|hele|fijne?|grove|rauwe?|raw|bevroren|frozen|ontvette?|scharrel|vrije[- ]uitloop|in wisselende (hoeveelheden|verhoudingen)|in variabele verhoudingen|waarvan|o\.a\.?|plantaardige?|vegetable|glutenvrij|lactosevrij|vegetarisch|veganistisch|vegan|v)\b/g;
+
+function strip(s) {
+  return nrm(s).replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').replace(/[*†‡°!'"_#]+/g, ' ').replace(STRIP, ' ')
+    .replace(/\b(van|uit|en|and|et|met)\s*$/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.:;&-]+|[\s.:;&-]+$/g, '').trim();
+}
+const disp = s => s.toLowerCase().replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').replace(/[*†‡°!_#"']+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.:;&,-]+|[\s.:;&,-]+$/g, '').trim();
+const pct = s => { const m = s.match(/(\d+(?:[.,]\d+)?)\s*%/); return m ? parseFloat(m[1].replace(',', '.')) : null; };
+
+function color(raw) {
+  const n = strip(raw);
+  if (!n || /^\d+$/.test(n) || n.length < 2) return null;
+  if (isFunc(n)) return null;
+  if (NEUTRAL.test(n)) return 'n';
+  if (/\b(zout|salt)\b/.test(n) && n.split(' ').length <= 3 && !RED.test(n)) return 'n';
+  if (/\bwater\b/.test(n) && !RED.test(n) && !GREEN.test(n.replace('water', '')) && !ORANGE.test(n)) return 'n';
+  if (RED.test(n)) return 'r';
+  if (/olie|\boils?\b|huile|\bolio/.test(n)) return OLIVE.test(n) ? 'g' : 'o';
+  if (WHOLE.test(n)) return 'g';
+  if (ORANGE.test(n)) return 'o';
+  if (/meel\b|gries\b/.test(n)) return 'g';
+  if (GREEN.test(n)) return 'g';
+  return 'u';
+}
+
+function split(s) {
+  const parts = []; let buf = '', d = 0;
+  let prev = '', idx = -1;
+  for (const ch of s) {
+    idx++;
+    if ('([{'.includes(ch)) d++;
+    if (')]}'.includes(ch)) d = Math.max(0, d - 1);
+    if (d === 0 && (ch === ';' || (ch === ',' && !(/\d/.test(prev) && /\d/.test(s[idx + 1] || ''))))) { parts.push(buf); buf = ''; } else buf += ch;
+    prev = ch;
+  }
+  parts.push(buf); return parts;
+}
+function parse(s) {
+  return split(s).map(p => p.trim()).filter(Boolean).map(p => {
+    let d = 0, st = -1, en = -1;
+    for (let i = 0; i < p.length; i++) {
+      const ch = p[i];
+      if ('([{'.includes(ch)) { if (d === 0 && st < 0) st = i; d++; }
+      else if (')]}'.includes(ch)) { d--; if (d === 0 && st >= 0 && en < 0) en = i; }
+    }
+    if (st < 0) return { h: p, k: [], raw: p };
+    const inner = en > 0 ? p.slice(st + 1, en) : p.slice(st + 1);
+    return { h: (p.slice(0, st) + ' ' + (en > 0 ? p.slice(en + 1) : '')).trim(), k: parse(inner), raw: p };
+  });
+}
+const isFunc = h => FUNC.test(strip(h).replace(/:$/, '').trim());
+
+function walk(nodes, out) {
+  for (let i = 0; i < nodes.length; i++) {
+    let { h, k, raw } = nodes[i];
+    // "kleurstof: annatto" of "emulgatoren: e471, e472"
+    if (h.includes(':') && !k.length) {
+      const [f, ...r] = h.split(':'); const rest = r.join(':').trim();
+      if (isFunc(f)) {
+        const g = rest ? rest.split(/\s+(?:en|and|und)\s+/i) : [];
+        while (i + 1 < nodes.length && !nodes[i + 1].k.length && /^\s*e ?\d{3}/i.test(nodes[i + 1].h)) g.push(...nodes[++i].h.trim().split(/\s+(?:en|and|und)\s+/i));
+        out.push({ t: strip(f) + ': ' + g.map(strip).join(', '), d: disp(f) + ': ' + g.map(disp).join(', '), c: 'r', f: strip(f), n: Math.max(1, g.length) });
+        continue;
+      }
+      h = rest || f;
+    }
+    if (!k.length && isFunc(h) && i + 1 < nodes.length && /^\s*e ?\d{3}/i.test(nodes[i + 1].h)) {
+      const g = [];
+      while (i + 1 < nodes.length && !nodes[i + 1].k.length && /^\s*e ?\d{3}/i.test(nodes[i + 1].h)) g.push(...nodes[++i].h.trim().split(/\s+(?:en|and|und)\s+/i));
+      out.push({ t: strip(h) + ': ' + g.map(strip).join(', '), d: disp(h) + ': ' + g.map(disp).join(', '), c: 'r', f: strip(h), n: g.length });
+      continue;
+    }
+    if (k.length && isFunc(h)) {
+      out.push({ t: strip(h) + ' (' + k.map(x => strip(x.raw)).join(', ') + ')', d: disp(h) + ' (' + k.map(x => disp(x.raw)).join(', ') + ')', c: 'r', f: strip(h), n: k.length });
+      continue;
+    }
+    if (k.length) {
+      const allergen = k.every(x => !x.k.length && (!strip(x.h) || ALLERGEN.test(strip(x.h))));
+      const c = color(h);
+      if (c && c !== 'u' && (allergen || ((c === 'r' || c === 'o') && PROCESSED.test(strip(h))))) {
+        out.push({ t: strip(h), d: disp(h) + (allergen ? '' : ' (' + k.map(x => disp(x.raw)).join(', ') + ')'), c, p: pct(h) ?? pct(raw) }); continue;
+      }
+      if (allergen && c) { out.push({ t: strip(h), d: disp(h), c, p: pct(h) ?? pct(raw) }); continue; }
+      walk(k, out); continue; // samengesteld: onderdelen tellen, koepelnaam niet
+    }
+    const c = color(h);
+    if (c) out.push({ t: strip(h), d: disp(h), c, p: pct(h) });
+    else if (isFunc(h)) out.push({ t: strip(h), d: disp(h), c: 'r', f: strip(h), n: 1 });
+  }
+}
+
+function parseList(txt) {
+  let t = String(txt || '').replace(/[’`]/g, "'").replace(/'s\b/gi, 's').replace(/…|\.\.\.$/g, '').trim();
+  t = t.replace(/^(ingredi[eë]nten|ingredients|zutaten|ingredienti)\s*:\s*/i, '');
+  t = t.replace(/\b(kan sporen|may contain|bevat mogelijk|kan bevatten|allergie|\*\s*(=|van|ingredi|gecontroleerd)|van biologische oorsprong\.?$|e\s*=).*$/i, '');
+  t = t.replace(/\.\s*$/, '').replace(/\.\s+(?=[a-zà-ÿ])/gi, ', ').replace(/\s&\s/g, ', ');
+  const out = []; walk(parse(t), out);
+  const seen = new Set(), res = [];
+  for (const o of out) { if (!o.t || seen.has(o.t)) continue; seen.add(o.t); res.push(o); }
+  // vitamines en mineralen samen = 1 rood (verrijking)
+  const vm = res.filter(o => !o.f && /vitamin|foliumzuur|ijzer|\biron\b|zink|zinc|jodide|selenium|riboflavin|thiamin|niacin|biotin|pantoth|cobalamin/.test(o.t));
+  if (vm.length > 1) {
+    const at = res.indexOf(vm[0]);
+    const rest = res.filter(o => !vm.includes(o));
+    rest.splice(at, 0, { t: 'verrijking', d: 'verrijking (' + vm.map(o => o.d).join(', ') + ')', c: 'r' });
+    return rest;
+  }
+  return res;
+}
+
+// opts.groupAsOne: functiegroep zoals "antioxidanten (E300, E330)" telt als 1 rood
+function score(txt, opts = {}) {
+  const items = parseList(txt);
+  const blocks = [];
+  for (const it of items) {
+    if (it.c === 'n') continue;
+    const reps = it.f && !opts.groupAsOne ? it.n : 1;
+    for (let j = 0; j < reps; j++) blocks.push(it.c);
+  }
+  const X = blocks.filter(c => c === 'g').length, Y = blocks.length;
+  const greens = items.filter(i => i.c === 'g' && i.p != null);
+  const gp = greens.length ? Math.min(100, Math.round(greens.reduce((a, b) => a + b.p, 0))) : null;
+  return { items, blocks, X, Y, g: X, o: blocks.filter(c => c === 'o').length, r: blocks.filter(c => c === 'r').length, u: blocks.filter(c => c === 'u').length, gp, ratio: Y ? X / Y : 1 };
+}
+return { score, parseList };
+})();
+if (typeof module !== 'undefined') module.exports = ST;
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const COL={g:'echt',o:'geraffineerd',r:'industrieel',n:'telt niet',u:'niet herkend'};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let DB=null,ALL=[],P=[],STORES=[];
+let opts={groupAsOne:true},store='',cat='chips',type='',sort='best',shown=40;
+try{const s=JSON.parse(localStorage.getItem('swaptab')||'{}');if(typeof s.g==='boolean')opts.groupAsOne=s.g;if(s.c)cat=s.c;if(s.st)store=s.st}catch(e){}
+const save=()=>{try{localStorage.setItem('swaptab',JSON.stringify({g:opts.groupAsOne,st:store,c:cat}))}catch(e){}};
+$('#grp').checked=opts.groupAsOne;
+const CAT=()=>DB.categories.find(c=>c.id===cat);
+const lc=()=>CAT().name.toLowerCase();
+
+// score uit de database-items: [naam, kleur, pct, groep]
+function score(items){
+ const list=[];const seen={};
+ for(const [t,c,p,g] of items){
+  if(c==='n')continue;
+  if(opts.groupAsOne&&g!=null){if(seen[g]){seen[g].d+=' + '+t;seen[g].k++;continue}const o={d:t,c,p,k:1};seen[g]=o;list.push(o);continue}
+  list.push({d:t,c,p,k:1});
+ }
+ const grey=items.filter(i=>i[1]==='n').map(i=>({d:i[0],c:'n'}));
+ const blocks=list.map(i=>i.c);
+ const n=c=>blocks.filter(b=>b===c).length;
+ const X=n('g'),Y=blocks.length;
+ return{items:[...list,...grey],blocks,X,Y,g:X,o:n('o'),r:n('r'),u:n('u'),ratio:Y?X/Y:1};
+}
+function rescore(){for(const p of ALL){p.s=score(p.items);p.s.gp=p.gp}}
+const better=(a,b)=>(b.s.ratio-a.s.ratio)||(a.s.r-b.s.r)||(a.s.Y-b.s.Y)||a.name.localeCompare(b.name);
+const blocks=s=>`<div class="blocks" aria-hidden="true">${s.blocks.map(c=>`<i class="c-${c}"></i>`).join('')}</div>`;
+const scoreTxt=s=>s.Y?`<b>${s.X}</b>/${s.Y}`:'—';
+function card(p){
+ return `<button class="pc" data-p="${p.i}"><div class="top"><span class="nm">${esc(p.name)}</span><span class="sc">${scoreTxt(p.s)}</span></div><div class="sub">${esc(p.store)} · <span class="tag">${esc(p.type)}</span></div>${blocks(p.s)}</button>`;
+}
+function label(s,extra){
+ const ing=s.items.map(it=>`<li class="${it.c}" title="${COL[it.c]}">${esc(it.d)}</li>`).join('');
+ return `<div class="big">${s.Y?`<b>${s.X}</b>/${s.Y}<small>echt</small>`:'—'}</div>${blocks(s)}
+ ${s.gp!=null&&s.X?`<p class="gp">Echt deel van het product: ${Math.round(s.gp)}%</p>`:''}
+ <div class="counts">${['g','o','r','u'].filter(c=>s[c]).map(c=>`<span><i class="c-${c}"></i>${s[c]} ${COL[c]}</span>`).join('')}</div>
+ <ul class="ing">${ing}</ul>
+ ${s.u?'<p class="warn">Gestreepte ingrediënten staan nog niet in de woordenlijst. Ze tellen mee in het totaal, maar niet als echt.</p>':''}${extra||''}`;
+}
+function swapsFor(p){
+ const pool=P.filter(x=>x!==p&&better(x,p)<0);
+ const same=pool.filter(x=>x.type===p.type).sort(better);
+ const out=[];
+ const here=same.find(x=>x.store===p.store);
+ if(here)out.push([`Echter bij ${p.store}`,here]);
+ const top=same.find(x=>x!==here);
+ if(top)out.push([`Echtste ${p.type} in de database`,top]);
+ if(!out.length){const any=pool.sort(better)[0];if(any)out.push([`Echtste ${lc()} in de database`,any])}
+ return out;
+}
+function deltaTxt(a,b){
+ const pa=Math.round(a.s.ratio*100),pb=Math.round(b.s.ratio*100),dr=a.s.r-b.s.r;
+ return `Van ${pa}% naar ${pb}% echt`+(dr>0?`, ${dr} rood minder`:'');
+}
+function showProduct(p){
+ const s=p.s;
+ const extra=`<details><summary>Etiket zoals op de site</summary><p class="small">${esc(p.ing)}</p></details>`;
+ let left=`<div class="label"><div class="muted small">${esc(p.brand)} · ${esc(p.store)} · <span class="tag">${esc(p.type)}</span></div><h2 style="margin-top:4px">${esc(p.name)}</h2>${label(s,extra)}`;
+ left+=`<p class="muted small" style="margin-top:12px">${p.code?'Barcode '+esc(p.code)+' · ':''}${p.link?`<a href="${esc(p.link)}" target="_blank" rel="noopener">Bekijk bij ${esc(p.store)}</a>`:''}</p></div>`;
+ const sw=swapsFor(p);
+ const right=sw.length?sw.map(([t,x])=>`<div class="swap"><div class="who">Swap</div><h3>${esc(t)}</h3>${card(x)}<p class="delta">${deltaTxt(p,x)}</p></div>`).join(''):`<div class="swap"><div class="who">Swap</div><h3>Dit is al de echtste keuze</h3><p>Geen ${esc(p.type)} in de database scoren beter dan deze.</p></div>`;
+ $('#detail').innerHTML=`<section class="prod">${left}<div>${right}</div></section>`;
+ $('#detail').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+}
+function setCat(c){
+ if(!DB.categories.some(x=>x.id===c))c=DB.categories[0].id;
+ if(c!==cat)type='';cat=c;P=ALL.filter(p=>p.cat===c);save();
+ const C=CAT();$('#heroQ').innerHTML=esc(C.q).replace('echt eten','<em>echt eten</em>');$('#listTitle').textContent='Alle '+lc()+' in de database';$('#idxTitle').textContent='Supermarkt-index: '+lc();$('#typeTitle').textContent='Per soort '+lc();
+ for(const id of ['#cats','#cats2','#cats3'])$(id).innerHTML=DB.categories.map(x=>`<button type="button" data-cat="${esc(x.id)}" aria-pressed="${x.id===c}">${esc(x.name)}</button>`).join('');
+ const types=[...new Set(P.map(p=>p.type))].sort();
+ $('#typeSel').innerHTML=`<option value="">Alle soorten</option>`+types.map(t=>`<option value="${esc(t)}"${t===type?' selected':''}>${esc(t)} (${P.filter(p=>p.type===t).length})</option>`).join('');
+}
+function renderList(){
+ $('#storesList').innerHTML=['',...STORES].map(s=>`<button type="button" data-st="${esc(s)}" aria-pressed="${s===store}">${s?esc(s):'Alle winkels'}</button>`).join('');
+ let L=P.filter(p=>(!store||p.store===store)&&(!type||p.type===type));
+ L.sort(sort==='name'?(a,b)=>a.name.localeCompare(b.name):sort==='worst'?(a,b)=>better(b,a):better);
+ $('#plist').innerHTML=L.length?L.slice(0,shown).map(card).join(''):`<p class="muted">Geen producten met deze filters.</p>`;
+ $('#more').hidden=L.length<=shown;$('#more').textContent=`Meer tonen (${L.length-shown} over)`;
+ $('#listNote').textContent=`${L.length} van ${P.length} producten. Alleen producten met een gecontroleerde ingrediëntenlijst.`;
+}
+function renderPaste(){
+ const t=$('#paste').value.trim();
+ if(!t){$('#pasteOut').innerHTML='';return}
+ const s=ST.score(t,opts);s.items=s.items.map(i=>({...i,d:i.d||i.t}));
+ $('#pasteOut').innerHTML=`<div class="label" style="margin-top:12px">${label(s)}</div>`;
+}
+const pct=x=>Math.round(x*100)+'%';
+function renderFeat(){
+ const full=P.filter(p=>p.s.Y&&p.s.X===p.s.Y).sort((a,b)=>b.s.Y-a.s.Y||a.name.localeCompare(b.name));
+ const p=full[0];
+ if(!p){$('#featSec').hidden=true;return}
+ $('#featSec').hidden=false;
+ $('#feat').innerHTML=`<div><div class="lab"><span class="pill">Partner</span>Uitgelicht · voorbeeldplek, nog niet verkocht</div><h3>${esc(p.name)}</h3><p>Te koop bij ${esc(p.store)}. Alleen producten die al 100% echt zijn kunnen hier staan. Een supermarkt betaalt voor deze plek, de ranglijst hieronder blijft onafhankelijk.</p><button type="button" class="ghost" data-go="${esc(p.id)}">Bekijk product</button></div><span class="badge">${p.s.X}/${p.s.Y} echt</span>`;
+}
+function renderOver(){
+ const full=ALL.filter(p=>p.s.Y&&p.s.X===p.s.Y).length;
+ $('#ostats').innerHTML=`<div><b>${ALL.length.toLocaleString('nl-NL')}</b>producten gescoord, uit ${esc(DB.categories.map(c=>c.name.toLowerCase()).join(' en '))}</div><div><b>${pct(ALL.reduce((a,p)=>a+p.s.ratio,0)/ALL.length)}</b>van de ingrediënten is gemiddeld echt</div><div><b>${full}</b>producten zijn 100% echt</div>`;
+}
+function renderBest(){
+ const types=[...new Set(P.map(p=>p.type))].sort();
+ const rows=types.map(t=>{const L=P.filter(p=>p.type===t&&p.s.Y).sort(better);const full=L.filter(p=>p.s.X===p.s.Y);return{t,top:L[0],full}}).filter(r=>r.top).sort((a,b)=>b.full.length-a.full.length||b.top.s.ratio-a.top.s.ratio);
+ $('#bestTitle').textContent='Beste '+lc()+' per soort';$('#besteTitle').textContent='Beste '+lc();
+ $('#best').innerHTML=rows.map(r=>{const p=r.top,full=r.full.length;const shops=[...new Set((full?r.full:[p]).map(x=>x.store))];
+  return `<button class="bc" data-p="${p.i}"><span class="soort">${esc(r.t)}</span><span class="nm">${esc(p.name)}</span><span class="badge${full?'':' part'}">${full?'100% echt':pct(p.s.ratio)+' echt'} · ${p.s.X}/${p.s.Y}</span><span class="shop">${full>1?`${full} producten 100% echt, te koop bij `:'Te koop bij '}<b>${shops.map(esc).join(', ')}</b></span></button>`}).join('');
+}
+
+function storeStats(L){
+ if(!L.length)return null;
+ const avg=k=>L.reduce((a,p)=>a+(p.s.Y?p.s[k]/p.s.Y:0),0)/L.length;
+ return{n:L.length,g:avg('g'),o:avg('o'),r:avg('r')+avg('u'),best:[...L].sort(better)[0],clean:L.filter(p=>!p.s.r&&!p.s.u).length};
+}
+function renderIndex(){
+ const rows=STORES.map(st=>({st,...storeStats(P.filter(p=>p.store===st))})).filter(r=>r.n).sort((a,b)=>b.g-a.g||a.r-b.r);
+ const top=rows[0];
+ $('#idxLead').textContent=top?`${top.st} heeft het minst bewerkte ${lc()}-aanbod: gemiddeld ${pct(top.g)} echte ingrediënten, tegen ${pct(rows[rows.length-1].g)} bij ${rows[rows.length-1].st}.`:'';
+ $('#rank').innerHTML=rows.map((r,i)=>`<div class="row"><span class="pos">${i+1}</span><span class="st">${esc(r.st)}<small>${r.n} producten · ${r.clean} zonder rood · echtste: ${esc(r.best.name)}</small></span><div class="track" role="img" aria-label="${pct(r.g)} echt, ${pct(r.o)} geraffineerd, ${pct(r.r)} industrieel"><i class="c-g" style="width:${r.g*100}%"></i><i class="c-o" style="width:${r.o*100}%"></i><i class="c-r" style="width:${r.r*100}%"></i></div><span class="pct">${pct(r.g)}</span></div>`).join('');
+ const S=P,zero=S.filter(p=>!p.s.r&&!p.s.u).length,full=S.filter(p=>p.s.Y&&p.s.X===p.s.Y).length;
+ $('#kpis').innerHTML=`<div class="kpi"><b>${S.length}</b>${esc(lc())} gescoord</div><div class="kpi"><b>${pct(S.reduce((a,p)=>a+p.s.ratio,0)/S.length)}</b>gemiddeld echt</div><div class="kpi"><b>${zero}</b>zonder rood ingrediënt</div><div class="kpi"><b>${full}</b>helemaal echt</div>`;
+ $('#idxMissing').textContent=`Nog niet in de index: ${DB.missing.join(', ')}. Albert Heijn blokkeerde het ophalen, Aldi en Lidl tonen geen ingrediënten online.`;
+ const types=[...new Set(P.map(p=>p.type))].sort();
+ const cells=types.map(t=>{const v=STORES.map(st=>{const L=P.filter(p=>p.type===t&&p.store===st);return L.length?{v:L.reduce((a,p)=>a+p.s.ratio,0)/L.length,n:L.length}:null});const mx=Math.max(...v.filter(Boolean).map(x=>x.v));return{t,v,mx}});
+ $('#typeTable').innerHTML=`<thead><tr><th>Soort</th>${STORES.map(s=>`<th class="n">${esc(s)}</th>`).join('')}</tr></thead><tbody>${cells.map(r=>`<tr><td>${esc(r.t)}</td>${r.v.map(x=>x?`<td class="n${x.v===r.mx&&r.v.filter(Boolean).length>1?' best':''}">${pct(x.v)} <span class="muted small">(${x.n})</span></td>`:'<td class="n muted">–</td>').join('')}</tr>`).join('')}</tbody>`;
+}
+// zoeken
+let hits=[],hi=-1;
+function search(){
+ const q=norm($('#q').value.trim()),box=$('#sugg');
+ if(q.length<2||!DB){box.style.display='none';return}
+ const t=q.split(/\s+/);hits=ALL.filter(p=>t.every(w=>p.k.includes(w))).sort((a,b)=>(b.cat===cat)-(a.cat===cat)||better(a,b)).slice(0,8);hi=-1;
+ box.innerHTML=hits.length?hits.map((p,i)=>`<button type="button" data-h="${i}"><span>${esc(p.name)} <span class="muted small">${esc(p.store)}</span></span><span class="sc" style="font-size:16px">${scoreTxt(p.s)}</span></button>`).join(''):`<button type="button" disabled><span>Niets gevonden. Plak hieronder het etiket.</span></button>`;
+ box.style.display='block';
+}
+function pick(p){$('#sugg').style.display='none';$('#q').value='';go('p-'+p.id)}
+const byCode=code=>{const c=String(code).replace(/\D/g,'').replace(/^0+/,'');return c?ALL.find(p=>p.code&&p.code.replace(/^0+/,'')===c):null};
+const byId=id=>ALL.find(p=>p.id===id);
+$('#q').addEventListener('input',search);
+$('#q').addEventListener('keydown',e=>{const b=[...$('#sugg').querySelectorAll('[data-h]')];if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hi=Math.max(0,Math.min(b.length-1,hi+(e.key==='ArrowDown'?1:-1)));b.forEach((x,i)=>x.classList.toggle('on',i===hi))}else if(e.key==='Escape')$('#sugg').style.display='none'});
+$('#findForm').addEventListener('submit',e=>{e.preventDefault();if(!DB)return;const q=$('#q').value.trim();if(/^\d{8,14}$/.test(q)){const p=byCode(q);return p?pick(p):notFound(q)}if(hits.length)pick(hits[hi<0?0:hi])});
+$('#sugg').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)pick(hits[+b.dataset.h])});
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.find'))$('#sugg').style.display='none';
+ const c=e.target.closest('.pc[data-p],.bc[data-p]');if(c){go('p-'+ALL[+c.dataset.p].id);return}
+ const gb=e.target.closest('[data-go]');if(gb){go('p-'+gb.dataset.go);return}
+ const k=e.target.closest('[data-cat]');if(k){setCat(k.dataset.cat);shown=40;if(location.hash.startsWith('#p-'))go('vergelijk');else route();return}
+ const s=e.target.closest('[data-st]');if(s){store=s.dataset.st;shown=40;save();renderList()}
+});
+$('#typeSel').addEventListener('change',e=>{type=e.target.value;shown=40;renderList()});
+$('#sortSel').addEventListener('change',e=>{sort=e.target.value;renderList()});
+$('#more').addEventListener('click',()=>{shown+=40;renderList()});
+$('#paste').addEventListener('input',renderPaste);
+$('#grp').addEventListener('change',e=>{opts.groupAsOne=e.target.checked;save();if(DB){rescore();route()}});
+function notFound(code){
+ $('#scanMsg').textContent=`Barcode ${code} staat nog niet in de database. Van Plus en Dirk zijn nog geen barcodes bekend: zoek dan op naam, of plak het etiket hieronder.`;
+ go('vergelijk');
+}
+// barcode uit foto
+let zx=null;
+function loadZX(){return zx||(zx=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>ok(window.ZXing);s.onerror=no;document.head.appendChild(s)}))}
+async function decode(file){
+ const url=URL.createObjectURL(file);
+ try{
+  if('BarcodeDetector' in window){try{const bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});const r=await bd.detect(await createImageBitmap(file));if(r[0])return r[0].rawValue}catch(e){}}
+  const Z=await loadZX();const hints=new Map();hints.set(Z.DecodeHintType.TRY_HARDER,true);
+  return (await new Z.BrowserMultiFormatReader(hints).decodeFromImageUrl(url)).getText();
+ }finally{URL.revokeObjectURL(url)}
+}
+$('#cam').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f||!DB)return;$('#scanMsg').textContent='Barcode lezen…';
+ try{const code=await decode(f);const p=byCode(code);if(p){$('#scanMsg').textContent='Gevonden: '+code;go('p-'+p.id)}else notFound(code)}
+ catch(err){$('#scanMsg').textContent='Geen barcode gevonden. Probeer een scherpere foto, of typ de cijfers in de zoekbalk.'}
+ e.target.value='';
+});
+// routes
+function go(h){if(location.hash==='#'+h)route();else location.hash=h}
+function route(){
+ if(!DB)return;
+ const h=location.hash.slice(1)||'over';
+ const map={over:'over',regels:'over',vergelijk:'zoek',zoek:'zoek',beste:'beste',index:'index'};
+ const v=h.startsWith('p-')?'zoek':(map[h]||'over');
+ for(const x of ['over','zoek','beste','index'])$('#v-'+x).hidden=x!==v;
+ $('#hero').hidden=v!=='zoek';
+ document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ let p=h.startsWith('p-')?byId(h.slice(2)):null;
+ if(p&&p.cat!==cat)setCat(p.cat);
+ renderList();renderFeat();renderBest();renderPaste();renderOver();
+ if(v==='index')renderIndex();
+ if(p)showProduct(p);else $('#detail').innerHTML='';
+ if(h==='regels')$('#regels').scrollIntoView();else if(!p)scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+addEventListener('claude:export',e=>DB&&e.detail.setRows('#plist',ALL.map(p=>({Categorie:p.cat,Soort:p.type,Product:p.name,Merk:p.brand,Winkel:p.store,Score:p.s.X+'/'+p.s.Y+' echt',Groen:p.s.g,Oranje:p.s.o,Rood:p.s.r,Barcode:p.code}))));
+fetch('data.json').then(r=>r.json()).then(d=>{
+ DB=d;STORES=d.stores;if(!STORES.includes(store))store='';
+ let i=0;ALL=d.categories.flatMap(c=>c.products.map(p=>({...p,cat:c.id,i:i++,k:norm(p.name+' '+p.brand+' '+p.store+' '+p.code)})));
+ rescore();setCat(cat);
+ $('#foot').textContent=`Swap&Tab prototype · ${ALL.length} producten (${d.categories.map(c=>c.products.length+' '+c.name.toLowerCase()).join(', ')}) · bron: ${d.source}. Producten op "Nakijken" zijn weggelaten. Kleuren automatisch toegekend volgens de woordenlijst. Geen medisch of voedingsadvies.`;
+ route();
+}).catch(()=>{$('#plist').innerHTML='<p class="muted">De productdata kon niet geladen worden. Ververs de pagina.</p>'});
+}
+
+</script>
+</body>
+</html>
